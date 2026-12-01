@@ -131,10 +131,7 @@ public class GeneratorService {
     copy(tempDir, "files", "_gitignore");
 
     if (project.getBuildTool() == GRADLE) {
-      var gradleFilesBase = switch (jdkVersion) {
-        case JDK_17, JDK_21 -> "files/gradle-8.14.4";
-        default -> "files/gradle-9.4.1";
-      };
+      var gradleFilesBase = "files/gradle-9.4.1";
       copy(tempDir, gradleFilesBase, "gradlew");
       copy(tempDir, gradleFilesBase, "gradlew.bat");
       if (project.getLanguage() == KOTLIN) {
