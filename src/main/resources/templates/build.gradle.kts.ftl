@@ -16,7 +16,7 @@ plugins {
   java
 </#if>
   application
-  id("com.gradleup.shadow") version "9.2.2"
+  id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "${groupId}"
@@ -120,6 +120,9 @@ tasks.withType<ShadowJar> {
   archiveClassifier.set("fat")
   manifest {
     attributes(mapOf("Main-Verticle" to mainVerticleName))
+  }
+  filesMatching("META-INF/services/**") {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
   }
   mergeServiceFiles()
 }
