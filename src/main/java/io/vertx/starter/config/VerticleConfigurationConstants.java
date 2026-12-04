@@ -20,6 +20,8 @@ public interface VerticleConfigurationConstants {
 
   interface Web {
     String HTTP_PORT = "http-port";
+    String HTTP_DOMAIN_SOCKET_CONF = "http-domain-socket";
+    String HTTP_DOMAIN_SOCKET_ENV = "VERTX_STARTER_HTTP_DOMAIN_SOCKET";
   }
 
   interface Analytics {
