@@ -22,8 +22,6 @@ import io.vertx.core.ThreadingModel;
 import io.vertx.core.VerticleBase;
 import io.vertx.core.json.JsonObject;
 
-import static io.vertx.starter.config.VerticleConfigurationConstants.Web.HTTP_PORT;
-
 public class MainVerticle extends VerticleBase {
 
   @Override
@@ -39,8 +37,7 @@ public class MainVerticle extends VerticleBase {
       .setThreadingModel(ThreadingModel.VIRTUAL_THREAD);
 
     var webOptions = new DeploymentOptions()
-      .setThreadingModel(ThreadingModel.VIRTUAL_THREAD)
-      .setConfig(new JsonObject().put(HTTP_PORT, 8080));
+      .setThreadingModel(ThreadingModel.VIRTUAL_THREAD);
 
     return vertx.deployVerticle(AnalyticsVerticle::new, analyticsOptions)
       .compose(v -> vertx.deployVerticle(GeneratorVerticle::new, generatorOptions))
