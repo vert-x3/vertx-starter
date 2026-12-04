@@ -22,6 +22,7 @@ import io.vertx.core.http.HttpHeaders;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpServerOptions;
 import io.vertx.core.json.JsonObject;
+import io.vertx.core.net.SocketAddress;
 import io.vertx.ext.web.AllowForwardHeaders;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
@@ -33,10 +34,15 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Set;
 
 import static io.vertx.core.http.HttpHeaders.CACHE_CONTROL;
-import static io.vertx.starter.config.VerticleConfigurationConstants.Web.HTTP_PORT;
+import static io.vertx.starter.config.VerticleConfigurationConstants.Web.*;
 
 /**
  * @author Daniel Petisme
@@ -125,20 +131,53 @@ public class WebVerticle extends AbstractVerticle {
       rc.next();
     }).handler(staticHandler);
 
-    int port = config().getInteger(HTTP_PORT, 8080);
+    var httpServer = vertx.createHttpServer(new HttpServerOptions().setCompressionSupported(true))
+      .requestHandler(router);
 
-    vertx.createHttpServer(new HttpServerOptions().setCompressionSupported(true))
-      .requestHandler(router)
-      .listen(port)
-      .await();
+    var domainSocketPath = config().getString(HTTP_DOMAIN_SOCKET_CONF, System.getenv(HTTP_DOMAIN_SOCKET_ENV));
+    if (domainSocketPath == null || domainSocketPath.isBlank()) {
+      int port = config().getInteger(HTTP_PORT, 8080);
 
-    log.info("""
+      httpServer.listen(port).await();
 
-      ----------------------------------------------------------
-      {} is running! Access URLs:
-      Local: http://localhost:{}
-      ----------------------------------------------------------
-      """, WebVerticle.class.getSimpleName(), port);
+      log.info("""
+
+        ----------------------------------------------------------
+        {} is running! Access URLs:
+        Local: http://localhost:{}
+        ----------------------------------------------------------
+        """, WebVerticle.class.getSimpleName(), port);
+    } else {
+      var socketPath = Path.of(domainSocketPath).toAbsolutePath();
+      prepareDomainSocketPath(socketPath);
+
+      httpServer.listen(SocketAddress.domainSocketAddress(socketPath.toString())).await();
+
+      // The socket file is created with the process umask, so it is writable by its owner only;
+      // make sure reverse proxies running as a different user can connect to the socket
+      Files.setPosixFilePermissions(socketPath, PosixFilePermissions.fromString("rw-rw----"));
+
+      log.info("""
+
+        ----------------------------------------------------------
+        {} is running! Access URLs:
+        Local: Unix domain socket {}
+        ----------------------------------------------------------
+        """, WebVerticle.class.getSimpleName(), socketPath);
+    }
+  }
+
+  private static void prepareDomainSocketPath(Path socketPath) throws IOException {
+    var parent = socketPath.getParent();
+    if (parent == null || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || !Files.isWritable(parent)) {
+      throw new IllegalArgumentException("The parent of " + socketPath + " must be an existing writable directory");
+    }
+    if (Files.exists(socketPath, LinkOption.NOFOLLOW_LINKS)) {
+      if (!Files.readAttributes(socketPath, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther()) {
+        throw new IllegalArgumentException(socketPath + " exists and is not a socket file");
+      }
+      Files.delete(socketPath);
+    }
   }
 
   static void fail(RoutingContext rc, int status, String message) {
