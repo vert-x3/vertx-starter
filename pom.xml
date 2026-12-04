@@ -5,7 +5,7 @@
 
   <groupId>io.vertx</groupId>
   <artifactId>vertx-starter</artifactId>
-  <version>3.17</version>
+  <version>3.18</version>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
