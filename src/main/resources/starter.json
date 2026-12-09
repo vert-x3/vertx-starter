@@ -4,20 +4,20 @@
     "artifactId": "starter",
     "language": "java",
     "buildTool": "maven",
-    "vertxVersion": "5.2.3",
+    "vertxVersion": "5.2.4",
     "archiveFormat": "zip",
     "jdkVersion": "17"
   },
   "versions": [
     {
-      "number": "4.5.36",
+      "number": "4.5.37",
       "exclusions": [
         "vertx-auth-webauthn4j",
         "vertx-auth-abac"
       ]
     },
     {
-      "number": "5.2.3",
+      "number": "5.2.4",
       "exclusions": [
         "vertx-web-openapi",
         "vertx-auth-shiro",
